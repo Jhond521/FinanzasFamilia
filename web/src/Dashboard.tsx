@@ -10,7 +10,6 @@ import {
   fetchCloseCheck,
   fetchClosePreview,
   fetchCurrentUser,
-  fetchFamilySavingsEntries,
   fetchLatestClosure,
   fetchLatestOpeningReconciliation,
   fetchMonthComparison,
@@ -676,12 +675,6 @@ function MonthClosureWizard({
   const nextMonthLabel =
     monthNumber === 12 ? `${MESES[0]} ${monthYear + 1}` : `${MESES[monthNumber]} ${monthYear}`;
 
-  const { data: pastEntries } = useQuery({
-    queryKey: ['family-savings', 'entries', currentUser.id, 'closure-wizard'],
-    queryFn: () => fetchFamilySavingsEntries({ userId: currentUser.id }),
-    enabled: step === 'finalBalance' || step === 'result',
-  });
-
   const { data: appSettings } = useQuery({
     queryKey: ['settings'],
     queryFn: fetchAppSettings,
@@ -693,7 +686,6 @@ function MonthClosureWizard({
   // El gasto grande ya no se resta de "Ahorros de [mes en cierre]" -- afecta al mes siguiente
   // (ticket #40). Igual se descuenta aqui porque la plata sale de la misma cajita de Nu, sin
   // importar a que mes quede atribuida en el ledger.
-  const netSavings = preview ? Number(preview.monthlySavingsBudget) : undefined;
   const adjustment = preview ? Number(preview.adjustment) : undefined;
 
   // Guia accionable del paso `breakdown` (ticket #42): cuanto mover en Nu y que saldo debe quedar
@@ -713,12 +705,20 @@ function MonthClosureWizard({
       ? checkpointAfterAdjustment - nextMonthSavingsToMove
       : undefined;
 
-  const balanceSoFar = pastEntries?.reduce((sum, entry) => sum + Number(entry.amount), 0) ?? 0;
-  const calculatedBalance =
-    netSavings !== undefined && adjustment !== undefined
-      ? balanceSoFar + netSavings + adjustment - bigExpenseValue
-      : undefined;
-  const diff = calculatedBalance !== undefined && finalBalance ? Number(finalBalance) - calculatedBalance : undefined;
+  // ##109: saldo calculado = exactamente lo que el cierre deja en el ledger antes de Rendimientos.
+  // El server da el historico sin las entradas que este cierre reemplaza (re-cierres) y el ahorro
+  // que de verdad se registra (el del mes SIGUIENTE, #40) -- antes se usaba el del mes que cierra
+  // y el rendimiento propuesto no dejaba el ledger igual a la cajita. Se trabaja en centavos
+  // enteros para no arrastrar ruido de float a la diferencia.
+  const toCents = (value: string | number) => Math.round(Number(value) * 100);
+  const calculatedCents = preview
+    ? toCents(preview.ledgerBalanceBeforeClose) +
+      toCents(preview.closingSavings) +
+      toCents(preview.adjustment) -
+      toCents(bigExpenseValue)
+    : undefined;
+  const diff =
+    calculatedCents !== undefined && finalBalance ? (toCents(finalBalance) - calculatedCents) / 100 : undefined;
   const suggestsYield = diff !== undefined && diff > 0 && diff <= yieldThreshold;
 
   const closeMineMutation = useMutation({

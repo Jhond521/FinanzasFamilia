@@ -55,7 +55,9 @@ GET  /api/months/:id/close-check?userId=
      → { unclassifiedCount, nextMonthExists, nextMonthId, nextMonthOpeningDone } bloquea el wizard
        si hay transacciones sin clasificar o el Cuadre de Inicio del mes siguiente no se ha hecho
 GET  /api/months/:id/close-preview?userId=
-     → { monthlySavingsBudget, adjustment } cifras informativas del wizard, no persiste nada
+     → { monthlySavingsBudget, adjustment, closingSavings, ledgerBalanceBeforeClose } cifras
+       informativas del wizard, no persiste nada. closingSavings = ahorro que el cierre registra (mes
+       siguiente); ledgerBalanceBeforeClose = ledger de la persona sin las entradas que el cierre reemplaza (##109)
 POST /api/months/:id/close-mine
      { userId?, bigExpenseAmount?, bigExpenseDescription?, yieldAmount? }
      → registra el cierre de esa persona; si ambas ya cerraron, congela el month_summary

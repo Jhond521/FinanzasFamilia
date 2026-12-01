@@ -229,6 +229,10 @@ export async function fetchCloseCheck(monthId: string, userId: string): Promise<
 export type ClosePreview = {
   monthlySavingsBudget: string;
   adjustment: string;
+  /** ##109: ahorro que el cierre registra en el ledger (el del mes siguiente; fallback el que cierra). */
+  closingSavings: string;
+  /** ##109: saldo del ledger de la persona sin las entradas que este cierre reemplaza. */
+  ledgerBalanceBeforeClose: string;
 };
 
 export async function fetchClosePreview(monthId: string, userId: string): Promise<ClosePreview> {

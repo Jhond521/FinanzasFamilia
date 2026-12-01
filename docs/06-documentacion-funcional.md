@@ -148,7 +148,9 @@ El wizard de cierre:
    luego el ahorro del mes que entra ya descontado el gasto grande, y el excedente a ahorro personal)
    con el saldo esperado después de cada movimiento (##42).
 5. Pide el saldo final en la cajita de Ahorros Conjuntos tras hacer esos movimientos, y lo compara
-   contra lo calculado (histórico del ledger de Ahorros Familiares + lo de este cierre). Si cuadra
+   contra lo calculado (histórico del ledger de Ahorros Familiares + lo de este cierre: el ahorro del mes
+   siguiente que se registra, el ajuste y el gasto grande; al re-cerrar un mes no se cuentan las entradas
+   del cierre anterior, ##109). Así, aceptar "Rendimientos" deja el ledger exactamente igual a la cajita. Si cuadra
    exacto, listo. Si la diferencia es chica (≤ el umbral configurado en Configuración → Configuración
    general, default $200.000), ofrece registrarla automáticamente como "Rendimientos". Si es más
    grande, deja completar el cierre igual pero avisa que hay que revisar manualmente (se puede agregar
