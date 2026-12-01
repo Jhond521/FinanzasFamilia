@@ -11,7 +11,8 @@ months
   UNIQUE (year, month)
 
 incomes                      -- ingresos del mes por persona (salario, prima, etc.)
-  id, month_id FK, user_id FK, label TEXT ('Salario','Prima'...), amount NUMERIC
+  id, month_id FK, user_id FK, label TEXT ('Salario','Prima'...), amount NUMERIC,
+  copied_from_month_id TEXT NULL (##110: mes del que se precargó al crear el mes; null si se guardó a mano)
 
 buckets                      -- rubros configurables (config vigente)
   id, name, percentage NUMERIC(5,2), split_mode ('proportional'|'half'),

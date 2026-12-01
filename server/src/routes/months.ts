@@ -17,6 +17,7 @@ import {
   savingsShortfallAtOpening,
 } from '../services/openingReconciliation';
 import { personSharedExpensesDelta } from '../services/familySavings';
+import { carriedOverIncomes, pickIncomeSourceMonth } from '../services/incomeCarryOver';
 import { buildMonthExportWorkbook } from '../services/monthExport';
 import { mapTransactionToSheetRow } from '../services/sheetExportMapping';
 import {
@@ -230,6 +231,15 @@ async function buildLiveSummary(month: Month) {
   };
 }
 
+/** Ingresos a precargar en un mes nuevo, copiados del ultimo mes existente anterior (##110). */
+async function carriedOverIncomesData(year: number, month: number) {
+  const months = await prisma.month.findMany({ select: { id: true, year: true, month: true } });
+  const source = pickIncomeSourceMonth(months, year, month);
+  if (!source) return [];
+  const incomes = await prisma.income.findMany({ where: { monthId: source.id } });
+  return carriedOverIncomes(source.id, incomes);
+}
+
 /** Ticket #91: crea el mes calendario actual si todavia no existe cuando alguien abre la app (sin
  * infraestructura de cron — la app siempre la abre una persona viva, no hace falta un job a las
  * 00:00:00 en punto). Idempotente: si dos requests llegan a la vez, el constraint unico
@@ -243,12 +253,14 @@ async function ensureCurrentMonthExists(): Promise<void> {
   if (existing) return;
 
   const activeBuckets = await prisma.bucket.findMany({ where: { active: true }, orderBy: { sortOrder: 'asc' } });
+  const incomes = await carriedOverIncomesData(year, month);
   try {
     await prisma.month.create({
       data: {
         year,
         month,
         monthBuckets: { create: activeBucketsSnapshotData(activeBuckets) },
+        incomes: { create: incomes },
       },
     });
   } catch (error) {
@@ -292,12 +304,14 @@ monthsRouter.post('/', async (req, res) => {
   }
 
   const activeBuckets = await prisma.bucket.findMany({ where: { active: true }, orderBy: { sortOrder: 'asc' } });
+  const incomes = await carriedOverIncomesData(year, month);
 
   const created = await prisma.month.create({
     data: {
       year,
       month,
       monthBuckets: { create: activeBucketsSnapshotData(activeBuckets) },
+      incomes: { create: incomes },
     },
     include: { monthBuckets: true },
   });

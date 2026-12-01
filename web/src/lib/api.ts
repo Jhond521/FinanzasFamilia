@@ -59,7 +59,15 @@ export async function createMonth(year: number, month: number): Promise<{ id: st
   return body.month;
 }
 
-export type Income = { id: string; monthId: string; userId: string; label: string; amount: string };
+export type Income = {
+  id: string;
+  monthId: string;
+  userId: string;
+  label: string;
+  amount: string;
+  /** ##110: mes del que se copio al crear el mes; null si se guardo a mano. */
+  copiedFromMonthId: string | null;
+};
 
 export async function replaceMonthIncomes(
   monthId: string,
