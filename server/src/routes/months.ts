@@ -933,7 +933,7 @@ async function ensureIncomeForOpening(res: import('express').Response, month: Mo
   const incomes = await prisma.income.findMany({ where: { monthId: month.id } });
   if (hasIncomeForOpening(incomes, userId)) return true;
   res.status(409).json({
-    error: { code: 'missing_income', message: 'Primero registra tu ingreso de este mes en "Ingresos del mes"' },
+    error: { code: 'missing_income', message: 'No se han registrado los valores de ingresos del mes que se está abriendo, debes diligenciarlos para continuar' },
   });
   return false;
 }

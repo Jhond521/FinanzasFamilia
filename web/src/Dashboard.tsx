@@ -1298,10 +1298,9 @@ function OpeningReconciliationWizard({
           ) : !hasIncome ? (
             // ##107: sin ingreso del mes todos los aportes dan $0 y el cuadre mandaria todo el saldo a Nu.
             <div className="flex flex-col gap-3">
-              <p className="text-sm text-ink-soft">Todavía no registraste tu ingreso de este mes.</p>
-              <p className="text-sm text-ink-muted">
-                Sin el ingreso no se puede calcular cuánto dejar en cuenta. Regístralo primero en "Ingresos del
-                mes" y vuelve a hacer el cuadre.
+              <p className="text-sm text-ink-soft">
+                No se han registrado los valores de ingresos del mes que se está abriendo, debes diligenciarlos para
+                continuar.
               </p>
               <div className="flex justify-end">
                 <button
