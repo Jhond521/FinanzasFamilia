@@ -11,6 +11,7 @@ import {
   accountBalanceMatches,
   expensesToDate,
   expectedLeaveInAccount,
+  hasIncomeForOpening,
   leaveInAccountAtOpening,
   moveToSavingsFromBalance,
   savingsShortfallAtOpening,
@@ -926,6 +927,17 @@ async function computeOpeningNumbers(month: Month, userId: string, accountBalanc
   };
 }
 
+// Precondicion del Cuadre de Inicio (##107): sin ingreso del mes los aportes dan 0 y el cuadre
+// mandaria todo el saldo a Nu. Responde 409 y devuelve false si falta.
+async function ensureIncomeForOpening(res: import('express').Response, month: Month, userId: string): Promise<boolean> {
+  const incomes = await prisma.income.findMany({ where: { monthId: month.id } });
+  if (hasIncomeForOpening(incomes, userId)) return true;
+  res.status(409).json({
+    error: { code: 'missing_income', message: 'Primero registra tu ingreso de este mes en "Ingresos del mes"' },
+  });
+  return false;
+}
+
 monthsRouter.get('/:id/opening-reconciliation/preview', async (req, res) => {
   const month = await findMonthOr404(res, req.params.id);
   if (!month) return;
@@ -935,6 +947,8 @@ monthsRouter.get('/:id/opening-reconciliation/preview', async (req, res) => {
     badRequest(res, 'invalid_query', 'accountBalance es requerido');
     return;
   }
+
+  if (!(await ensureIncomeForOpening(res, month, userId))) return;
 
   const numbers = await computeOpeningNumbers(month, userId, accountBalance);
   res.json({
@@ -987,6 +1001,7 @@ monthsRouter.post('/:id/opening-reconciliation', async (req, res) => {
   }
   const userId = parsed.data.userId ?? req.user!.id;
   const confirmedBalance = new Decimal(parsed.data.confirmedBalance);
+  if (!(await ensureIncomeForOpening(res, month, userId))) return;
 
   const numbers = await computeOpeningNumbers(month, userId, parsed.data.accountBalance);
   const matched = accountBalanceMatches(confirmedBalance, numbers.leaveInAccount);
