@@ -16,7 +16,12 @@ import {
   moveToSavingsFromBalance,
   savingsShortfallAtOpening,
 } from '../services/openingReconciliation';
-import { personSharedExpensesDelta } from '../services/familySavings';
+import {
+  bigExpenseEntryTag,
+  CLOSING_REPLACED_TYPES,
+  ledgerBalanceBeforeClose,
+  personSharedExpensesDelta,
+} from '../services/familySavings';
 import { carriedOverIncomes, pickIncomeSourceMonth } from '../services/incomeCarryOver';
 import { buildMonthExportWorkbook } from '../services/monthExport';
 import { mapTransactionToSheetRow } from '../services/sheetExportMapping';
@@ -576,7 +581,7 @@ async function writeClosingLedgerEntries(
   const savingsMonthLabel = `${MESES[savingsMonth.month - 1]} ${savingsMonth.year}`;
 
   await prisma.familySavingsEntry.deleteMany({
-    where: { monthId: month.id, userId, type: { in: ['monthly_savings', 'adjustment', 'yield'] } },
+    where: { monthId: month.id, userId, type: { in: [...CLOSING_REPLACED_TYPES] } },
   });
 
   await prisma.familySavingsEntry.createMany({
@@ -614,7 +619,7 @@ async function writeClosingLedgerEntries(
 
   if (bigExpenseAmount && new Decimal(bigExpenseAmount).isPositive()) {
     if (nextMonth) {
-      const tag = `Gasto grande de ahorros (cierre de ${monthLabel}):`;
+      const tag = bigExpenseEntryTag(monthLabel);
       // Idempotente: si se reabre y se vuelve a cerrar este mismo mes con otro gasto grande,
       // reemplaza la entrada anterior de ESTE cierre en vez de duplicarla.
       await prisma.familySavingsEntry.deleteMany({
@@ -668,14 +673,28 @@ monthsRouter.get('/:id/close-preview', async (req, res) => {
   if (!month) return;
   const userId = typeof req.query.userId === 'string' ? req.query.userId : req.user!.id;
 
-  const [baseSavings, adjustment] = await Promise.all([
+  // ##109: el saldo calculado del ultimo paso debe usar exactamente lo que writeClosingLedgerEntries
+  // va a escribir -- el ahorro del mes SIGUIENTE (fallback: el que cierra) y el historico sin las
+  // entradas que este cierre reemplaza -- para que "Rendimientos" deje el ledger igual a la cajita.
+  const nextMonth = await findNextMonth(month);
+  const monthLabel = `${MESES[month.month - 1]} ${month.year}`;
+  const [baseSavings, adjustment, closingSavings, entries] = await Promise.all([
     monthlySavingsBudget(month, userId),
     personSharedExpensesAdjustment(month, userId),
+    monthlySavingsBudget(nextMonth ?? month, userId),
+    prisma.familySavingsEntry.findMany({ where: { userId } }),
   ]);
 
   res.json({
     monthlySavingsBudget: baseSavings.toString(),
     adjustment: adjustment.toString(),
+    closingSavings: closingSavings.toString(),
+    ledgerBalanceBeforeClose: ledgerBalanceBeforeClose(
+      entries,
+      month.id,
+      nextMonth?.id ?? null,
+      bigExpenseEntryTag(monthLabel),
+    ).toString(),
   });
 });
 

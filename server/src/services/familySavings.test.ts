@@ -4,6 +4,8 @@ import {
   netMonthlySavings,
   personSharedExpensesDelta,
   suggestsYieldAdjustment,
+  bigExpenseEntryTag,
+  ledgerBalanceBeforeClose,
 } from './familySavings';
 
 describe('personSharedExpensesDelta', () => {
@@ -79,5 +81,41 @@ describe('suggestsYieldAdjustment', () => {
   it('respeta un umbral configurado distinto al default (ticket #36, umbral configurable)', () => {
     expect(suggestsYieldAdjustment('10050000', '10000000', '50000')).toBe(true);
     expect(suggestsYieldAdjustment('10050000.01', '10000000', '50000')).toBe(false);
+  });
+});
+
+describe('ledgerBalanceBeforeClose (##109)', () => {
+  const tag = bigExpenseEntryTag('Noviembre 2026');
+  const e = (monthId: string | null, type: string, amount: string, description = '') => ({ monthId, type, amount, description });
+
+  it('primer cierre: suma todo el historico', () => {
+    const entries = [e(null, 'initial', '10000000'), e('oct', 'monthly_savings', '1500000'), e('oct', 'yield', '35000.25')];
+    expect(ledgerBalanceBeforeClose(entries, 'nov', 'dic', tag).toString()).toBe('11535000.25');
+  });
+
+  it('re-cierre: excluye ahorro/ajuste/rendimientos del cierre anterior del mismo mes', () => {
+    const entries = [
+      e(null, 'initial', '10000000'),
+      e('nov', 'monthly_savings', '1600000'),
+      e('nov', 'adjustment', '-200000'),
+      e('nov', 'yield', '40000'),
+      e('nov', 'manual', '-50000', 'Retiro a mano'),
+    ];
+    expect(ledgerBalanceBeforeClose(entries, 'nov', 'dic', tag).toString()).toBe('9950000');
+  });
+
+  it('re-cierre: excluye el gasto grande del cierre anterior (atado al mes siguiente) pero no otros manuales', () => {
+    const entries = [
+      e(null, 'initial', '10000000'),
+      e('dic', 'manual', '-3000000', `${tag} vacaciones`),
+      e('dic', 'manual', '-100000', 'Otro retiro'),
+      e('dic', 'monthly_savings', '1000000'),
+    ];
+    expect(ledgerBalanceBeforeClose(entries, 'nov', 'dic', tag).toString()).toBe('10900000');
+  });
+
+  it('sin mes siguiente no excluye manuales', () => {
+    const entries = [e(null, 'initial', '100'), e('dic', 'manual', '-30', `${tag} x`)];
+    expect(ledgerBalanceBeforeClose(entries, 'nov', null, tag).toString()).toBe('70');
   });
 });

@@ -53,3 +53,35 @@ export function suggestsYieldAdjustment(
   const difference = new Decimal(actualBalance).minus(calculatedBalance);
   return difference.gt(0) && difference.lte(threshold);
 }
+
+/** Tipos de entrada que un cierre de (mes, persona) reemplaza al volver a cerrarse (ver writeClosingLedgerEntries). */
+export const CLOSING_REPLACED_TYPES = ['monthly_savings', 'adjustment', 'yield'] as const;
+
+/** Prefijo de la entrada `manual` del gasto grande de un cierre -- con el se reemplaza al re-cerrar. */
+export function bigExpenseEntryTag(closingMonthLabel: string): string {
+  return `Gasto grande de ahorros (cierre de ${closingMonthLabel}):`;
+}
+
+type LedgerEntryForClose = { monthId: string | null; type: string; amount: DecimalInput; description: string };
+
+/**
+ * Saldo del ledger de una persona ANTES de escribir este cierre (ticket ##109): todas sus entradas
+ * menos las que el cierre va a reemplazar -- las de un cierre anterior del mismo mes (ahorro,
+ * ajuste, rendimientos) y el gasto grande de ese cierre anterior, atado al mes siguiente. Sin
+ * excluirlas, re-cerrar un mes reabierto las contaba doble y el "Rendimientos" propuesto no
+ * dejaba el ledger igual al saldo real de la cajita.
+ */
+export function ledgerBalanceBeforeClose(
+  entries: LedgerEntryForClose[],
+  closingMonthId: string,
+  nextMonthId: string | null,
+  bigExpenseTag: string,
+): Decimal {
+  const replaced = (entry: LedgerEntryForClose) =>
+    (entry.monthId === closingMonthId && (CLOSING_REPLACED_TYPES as readonly string[]).includes(entry.type)) ||
+    (nextMonthId !== null &&
+      entry.monthId === nextMonthId &&
+      entry.type === 'manual' &&
+      entry.description.startsWith(bigExpenseTag));
+  return balanceFromEntries(entries.filter((entry) => !replaced(entry)));
+}
