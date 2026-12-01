@@ -370,7 +370,15 @@ function MonthPanel({ monthId, users }: { monthId: string; users: { id: string; 
         </div>
       </section>
 
-      {currentUser && <OpeningReconciliationSection monthId={monthId} currentUser={currentUser} users={users} />}
+      {currentUser && (
+        <OpeningReconciliationSection
+          monthId={monthId}
+          currentUser={currentUser}
+          users={users}
+          hasIncome={Boolean(detail?.incomes.some((i) => i.userId === currentUser.id && Number(i.amount) > 0))}
+          loadingIncome={!detail}
+        />
+      )}
 
       {detail && (
         <MonthBucketsPanel
@@ -1104,10 +1112,14 @@ function OpeningReconciliationSection({
   monthId,
   currentUser,
   users,
+  hasIncome,
+  loadingIncome,
 }: {
   monthId: string;
   currentUser: CurrentUser;
   users: { id: string; name: string }[];
+  hasIncome: boolean;
+  loadingIncome: boolean;
 }) {
   const queryClient = useQueryClient();
   const [wizardOpen, setWizardOpen] = useState(false);
@@ -1203,6 +1215,8 @@ function OpeningReconciliationSection({
         <OpeningReconciliationWizard
           monthId={monthId}
           currentUser={currentUser}
+          hasIncome={hasIncome}
+          loadingIncome={loadingIncome}
           onClose={() => setWizardOpen(false)}
           onDone={async () => {
             setWizardOpen(false);
@@ -1219,11 +1233,15 @@ type WizardStep = 'check' | 'balance' | 'breakdown' | 'confirm' | 'success' | 'm
 function OpeningReconciliationWizard({
   monthId,
   currentUser,
+  hasIncome,
+  loadingIncome,
   onClose,
   onDone,
 }: {
   monthId: string;
   currentUser: CurrentUser;
+  hasIncome: boolean;
+  loadingIncome: boolean;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -1275,8 +1293,25 @@ function OpeningReconciliationWizard({
         </div>
 
         {step === 'check' &&
-          (loadingTransactions ? (
+          (loadingTransactions || loadingIncome ? (
             <p className="text-sm text-ink-muted">Verificando transacciones del mes…</p>
+          ) : !hasIncome ? (
+            // ##107: sin ingreso del mes todos los aportes dan $0 y el cuadre mandaria todo el saldo a Nu.
+            <div className="flex flex-col gap-3">
+              <p className="text-sm text-ink-soft">
+                No se han registrado los valores de ingresos del mes que se está abriendo, debes diligenciarlos para
+                continuar.
+              </p>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
+                >
+                  Entendido
+                </button>
+              </div>
+            </div>
           ) : missingTransactions ? (
             <div className="flex flex-col gap-3">
               <p className="text-sm text-ink-soft">Todavía no hay transacciones importadas para este mes.</p>

@@ -83,6 +83,8 @@ Wizard que se corre **al empezar el mes**, una vez por persona, para repartir lo
 bancaria entre "lo que se deja en cuenta" (Gastos del Mes + Dinero Personal) y "lo que se mueve a Nu"
 (ahorros). Flujo:
 
+0. Exige que la persona tenga su ingreso del mes registrado (##107): un mes recién creado no trae
+   ingresos, y sin ellos todos los aportes dan $0 y el cuadre mandaría todo el saldo a Nu.
 1. Confirma que ya existen transacciones importadas y al día para ese mes (si no, redirige a Importar).
 2. Pide el saldo actual de la cuenta.
 3. Muestra el desglose calculado: total Gastos del Mes, aporte a Ahorros Conjuntos, total Ahorros

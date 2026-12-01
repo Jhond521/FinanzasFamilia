@@ -77,3 +77,16 @@ export function moveToSavingsFromBalance(accountBalance: DecimalInput, leaveInAc
 export function accountBalanceMatches(confirmedBalance: DecimalInput, expectedLeaveInAccount: DecimalInput): boolean {
   return new Decimal(confirmedBalance).equals(new Decimal(expectedLeaveInAccount));
 }
+
+/**
+ * Si la persona tiene un ingreso del mes registrado (ticket ##107). Sin ingreso, los aportes a
+ * Gastos del Mes / Dinero Personal dan 0 y el cuadre diria "mover el 100% a Nu" -- un mes recien
+ * creado no trae ingresos hasta que alguien los digita en "Ingresos del mes", asi que el cuadre
+ * exige que existan antes de calcular.
+ */
+export function hasIncomeForOpening(incomes: { userId: string; amount: DecimalInput }[], userId: string): boolean {
+  return incomes
+    .filter((income) => income.userId === userId)
+    .reduce((sum, income) => sum.plus(new Decimal(income.amount)), new Decimal(0))
+    .greaterThan(0);
+}

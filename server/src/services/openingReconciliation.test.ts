@@ -3,6 +3,7 @@ import {
   accountBalanceMatches,
   expectedLeaveInAccount,
   expensesToDate,
+  hasIncomeForOpening,
   leaveInAccountAtOpening,
   moveToSavingsFromBalance,
   savingsShortfallAtOpening,
@@ -126,5 +127,23 @@ describe('regresion -- caso real de John, Agosto 2026 (ticket #31)', () => {
     expect(leaveInAccount.toString()).toBe('3546664.38');
     expect(moveToSavings.toString()).toBe('4558408.87');
     expect(leaveInAccount.plus(moveToSavings).toString()).toBe(accountBalance);
+  });
+});
+
+describe('hasIncomeForOpening (##107)', () => {
+  it('false si el mes no tiene ingresos (mes recien creado)', () => {
+    expect(hasIncomeForOpening([], 'john')).toBe(false);
+  });
+
+  it('false si solo la otra persona tiene ingreso', () => {
+    expect(hasIncomeForOpening([{ userId: 'lina', amount: '5000000' }], 'john')).toBe(false);
+  });
+
+  it('false si el ingreso es 0', () => {
+    expect(hasIncomeForOpening([{ userId: 'john', amount: '0' }], 'john')).toBe(false);
+  });
+
+  it('true si la persona tiene ingreso > 0', () => {
+    expect(hasIncomeForOpening([{ userId: 'john', amount: '6000000' }, { userId: 'lina', amount: '0' }], 'john')).toBe(true);
   });
 });
