@@ -73,7 +73,7 @@ function ProvisionalBar({
   return (
     <div className={compact ? 'mt-1' : 'mt-2'}>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-cream-surface">
-        <div className="h-full rounded-full bg-brand/70" style={{ width: `${bucketPercentUsed(budget, provisional)}%` }} />
+        <div className="h-full rounded-full bg-brand" style={{ width: `${bucketPercentUsed(budget, provisional)}%` }} />
       </div>
       {!compact && <p className="mt-1 text-xs text-ink-muted">Provisional {formatCOP(provisional)}</p>}
     </div>
