@@ -51,7 +51,7 @@ anotar un gasto en menos de 10 segundos, reemplazando lo que antes se avisaban p
   alguno falló (ej. el mes ya no existe). Los registros encolados también se pueden editar o borrar
   antes de que sincronicen.
 - **Match con transacciones** (Fase 3): cuando el extracto del banco se importa y calza con un
-  registro rápido pendiente (mismo dueño, mismo monto, fecha cercana), el registro pasa a estado
+  registro rápido pendiente (mismo dueño, mismo monto con signo y misma fecha — ##114), el registro pasa a estado
   `matched` y deja de contar en los totales — el gasto ya lo representa la transacción real, evitando
   doble conteo.
 
@@ -184,7 +184,7 @@ Pantalla para subir el `.xlsx` del extracto de Bancolombia:
 - Al importar: se deduplican filas ya existentes (mismo mes+dueño+fecha+descripción+valor, contando
   cuántas veces ya aparecen vs. cuántas trae el archivo), se corre el motor de reglas para
   auto-clasificar lo que se pueda, y se intenta matchear automáticamente contra registros rápidos
-  pendientes (mismo dueño/monto/fecha cercana — match único, sin ambigüedad).
+  pendientes (mismo dueño, monto con signo y misma fecha — match único, sin ambigüedad).
 - Resultado del batch: importadas / duplicados omitidos / auto-clasificadas / a revisar, más un aviso
   si alguna fila quedó fuera por tener fecha fuera del mes seleccionado.
 - **Revisar duplicados**: si hubo duplicados omitidos, se puede abrir una comparación lado a lado
@@ -204,7 +204,7 @@ dueño (Yo / la otra persona / Ambos).
 - **Banner de aprendizaje**: si un mismo patrón de descripción se marcó manualmente varias veces con
   el mismo tipo, la app pregunta si quiere convertirlo en regla automática ("¿Creo la regla?").
 - **Candidatos de match**: cuando una transacción tiene más de un registro rápido pendiente que
-  calzaría (mismo monto/dueño/fecha cercana), no se auto-matchea — aparece en una sección aparte para
+  calzaría (mismo monto con signo/dueño/fecha), no se auto-matchea — aparece en una sección aparte para
   elegir manualmente cuál registro corresponde. La sección muestra toda transacción pendiente con al
   menos un candidato, así que al resolver una ambigüedad (ej. dos trx de $50.000 contra "Helado" y
   "Zapatos") la siguiente transacción sigue ahí con el candidato restante para confirmarlo.
