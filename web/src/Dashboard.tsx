@@ -225,6 +225,11 @@ function MonthPanel({ monthId, users }: { monthId: string; users: { id: string; 
     queryFn: () => fetchMonthSummary(monthId),
   });
   const { data: currentUser } = useQuery({ queryKey: ['auth', 'me'], queryFn: fetchCurrentUser });
+  const { data: months } = useQuery({ queryKey: ['months'], queryFn: fetchMonths });
+
+  // ##110: ingresos precargados del ultimo mes anterior al crear el mes -- avisar hasta que se guarden.
+  const copiedFromMonthId = detail?.incomes.find((i) => i.copiedFromMonthId)?.copiedFromMonthId ?? null;
+  const copiedFromMonth = copiedFromMonthId ? months?.find((m) => m.id === copiedFromMonthId) : undefined;
 
   const [amounts, setAmounts] = useState<Record<string, string>>({});
 
@@ -347,6 +352,12 @@ function MonthPanel({ monthId, users }: { monthId: string; users: { id: string; 
 
       <section className="rounded-xl border border-line bg-white p-4 shadow-sm">
         <h2 className="mb-3 text-sm font-medium text-ink-muted">Ingresos del mes</h2>
+        {copiedFromMonthId && !isClosed && (
+          <p className="mb-3 rounded-lg bg-warning-light p-3 text-sm text-warning">
+            Copiados del mes anterior
+            {copiedFromMonth ? ` (${MESES[copiedFromMonth.month - 1]} ${copiedFromMonth.year})` : ''}, revísalos y guarda.
+          </p>
+        )}
         <div className="flex flex-col gap-3">
           {users.map((user) => (
             <label key={user.id} className="flex items-center justify-between gap-3">

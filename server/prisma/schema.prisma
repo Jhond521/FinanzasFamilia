@@ -181,6 +181,9 @@ model Income {
   userId    String   @map("user_id")
   label     String
   amount    Decimal  @db.Decimal(14, 2)
+  // ##110: mes del que se copio este ingreso al crear el mes (solo informativo, sin FK). null si
+  // se digito/guardo a mano -- el PUT de ingresos recrea las filas, asi que guardar limpia la marca.
+  copiedFromMonthId String?  @map("copied_from_month_id")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

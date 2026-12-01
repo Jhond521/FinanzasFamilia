@@ -17,7 +17,7 @@ GET  /api/auth/me               → { user }
 
 ```
 GET  /api/months                          → lista (año, mes, status, totales resumidos)
-POST /api/months                          { year, month } → crea con snapshot de buckets activos
+POST /api/months                          { year, month } → crea con snapshot de buckets activos e ingresos copiados del último mes existente anterior (##110)
 GET  /api/months/comparison               → cifras congeladas de meses ya cerrados, mes a mes
 GET  /api/months/:id                      → detalle: ingresos, buckets snapshot
 GET  /api/months/:id/summary              → consolidado en vivo (presupuesto/gastado/disponible por

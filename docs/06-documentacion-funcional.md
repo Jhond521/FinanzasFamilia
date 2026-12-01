@@ -77,6 +77,10 @@ con link directo a Revisar.
 Un campo de monto por persona (label "Salario" por defecto). Editable mientras el mes esté abierto;
 se bloquea si el mes ya se cerró.
 
+Al crear un mes (manual o automático) los ingresos se precargan copiados del **último mes existente
+anterior** (##110), con un aviso "Copiados del mes anterior (<mes>), revísalos y guarda" que desaparece
+al guardar. Si no hay mes anterior con ingresos, el mes arranca sin ingresos.
+
 ### 4.4 Cuadre de Inicio (ticket #29, refinado en #31/#33)
 
 Wizard que se corre **al empezar el mes**, una vez por persona, para repartir lo que hay en la cuenta
