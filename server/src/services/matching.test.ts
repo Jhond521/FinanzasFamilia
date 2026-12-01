@@ -22,14 +22,9 @@ describe('findMatchCandidates', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('encuentra un candidato hasta 3 dias de diferencia', () => {
-    const result = findMatchCandidates(johnTx({ date: '2026-06-18' }), [johnEntry({ date: '2026-06-15' })]);
-    expect(result).toHaveLength(1);
-  });
-
-  it('no matchea si la diferencia de fecha es mayor a 3 dias', () => {
-    const result = findMatchCandidates(johnTx({ date: '2026-06-19' }), [johnEntry({ date: '2026-06-15' })]);
-    expect(result).toHaveLength(0);
+  it('no matchea si la fecha es distinta, aunque sea un dia (##114)', () => {
+    expect(findMatchCandidates(johnTx({ date: '2026-06-16' }), [johnEntry({ date: '2026-06-15' })])).toHaveLength(0);
+    expect(findMatchCandidates(johnTx({ date: '2026-06-14' }), [johnEntry({ date: '2026-06-15' })])).toHaveLength(0);
   });
 
   it('no matchea si el dueño es distinto', () => {
@@ -43,18 +38,16 @@ describe('findMatchCandidates', () => {
   });
 
   it('retorna varios candidatos cuando hay ambiguedad (para resolucion manual)', () => {
-    const result = findMatchCandidates(johnTx(), [
-      johnEntry({ id: 'qe1' }),
-      johnEntry({ id: 'qe2', date: '2026-06-16' }),
-    ]);
+    const result = findMatchCandidates(johnTx(), [johnEntry({ id: 'qe1' }), johnEntry({ id: 'qe2' })]);
     expect(result.map((e) => e.id).sort()).toEqual(['qe1', 'qe2']);
   });
 
-  it('matchea aunque los signos no coincidan (RF5: "monto exacto (|valor|)", caso real reportado)', () => {
-    // Un quick_entry siempre se guarda negativo (regla de Fase 2), pero la transaction real puede
-    // llegar positiva segun como el banco registre ese movimiento puntual (ej. "TRANSF DE ..." en
-    // vez de "TRANSF A ..."). Debe matchear igual: es el mismo gasto en plata.
-    const result = findMatchCandidates(johnTx({ amount: '84661' }), [johnEntry({ amount: '-84661' })]);
-    expect(result).toHaveLength(1);
+  it('no matchea un gasto anotado contra un abono del mismo valor (signo distinto, ##114)', () => {
+    // En /r el gasto se digita positivo pero se guarda negativo; la transaction +84661 es un abono.
+    expect(findMatchCandidates(johnTx({ amount: '84661' }), [johnEntry({ amount: '-84661' })])).toHaveLength(0);
+  });
+
+  it('un ingreso anotado (guardado positivo) matchea con un abono del mismo valor y dia (##114)', () => {
+    expect(findMatchCandidates(johnTx({ amount: '250000' }), [johnEntry({ amount: '250000' })])).toHaveLength(1);
   });
 });

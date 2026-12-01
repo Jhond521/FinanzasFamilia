@@ -66,7 +66,7 @@ La **descripción original del archivo del banco se conserva textual e inmutable
 
 Pipeline al importar, en orden:
 
-1. **Match con registros rápidos** (RF3): mismo dueño, monto exacto (|valor|), fecha ±3 días, registro sin match → copia tipo y descripción y concilia ambos. Varios candidatos → cola de revisión. Un gasto conciliado se cuenta una sola vez.
+1. **Match con registros rápidos** (RF3): mismo dueño, monto exacto **con signo** (sobre lo guardado: en `/r` un gasto se digita positivo pero se guarda negativo, igual que el extracto) y **misma fecha** (##114; antes |valor| y ±3 días), registro sin match → copia tipo y descripción y concilia ambos. Varios candidatos → cola de revisión. Un gasto conciliado se cuenta una sola vez.
 2. **Motor de reglas** determinístico y configurable: `si Descripción contiene X → tipo + categoría + detalle`, con modo `auto` o `sugerir`. Reglas semilla:
    - `CARULLA`, `TIENDA D1`, `LA COLECTA`, `EL PALACIO`, `CERVALLE` → conjunto / Mercado
    - `AGUAS Y AGUAS`, `EMPRESA DE ACUEDUCT`, `EMPRESA DE ENERGIA`, `EFIGAS` → conjunto / Servicios

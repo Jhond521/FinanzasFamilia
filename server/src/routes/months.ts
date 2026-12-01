@@ -5,7 +5,7 @@ import * as XLSX from 'xlsx';
 import { prisma } from '../lib/prisma';
 import { toDateOnly } from '../lib/dates';
 import { bucketBudget, distributionContext, personContribution, totalIncome } from '../services/distribution';
-import { jointSpent, jointSpentByUser, personalSpent } from '../services/spending';
+import { jointSpent, jointSpentByUser, personalSpent, provisionalSpent, type SpendingEntry } from '../services/spending';
 import { leaveInAccount, realSavingsContribution, sharedExpensesExcess } from '../services/summary';
 import {
   accountBalanceMatches,
@@ -128,11 +128,24 @@ function activeBucketsSnapshotData(activeBuckets: Bucket[]) {
  * como por freezeMonth (para congelar el snapshot en month_summaries al cerrar entre los dos).
  */
 async function buildLiveSummary(month: Month) {
-  const [incomes, monthBuckets, transactions] = await Promise.all([
+  const [incomes, monthBuckets, transactions, quickEntries] = await Promise.all([
     prisma.income.findMany({ where: { monthId: month.id } }),
     prisma.monthBucket.findMany({ where: { monthId: month.id, active: true } }),
     prisma.transaction.findMany({ where: { monthId: month.id, type: { in: ['personal', 'joint'] } } }),
+    prisma.quickEntry.findMany({ where: { monthId: month.id }, include: { typeOption: { select: { kind: true } } } }),
   ]);
+
+  // Barra "Provisional" (##113): todo lo anotado a mano en /r este mes, cruzado o no. Solo
+  // informativo -- no toca spent/available ni nada del cierre (los quick_entries siguen sin contar
+  // en los totales, #89).
+  const provisionalEntries: SpendingEntry[] = quickEntries.map((entry) => ({
+    userId: entry.userId,
+    amount: entry.amount,
+    kind: entry.typeOption.kind,
+    status: entry.status,
+  }));
+  const provisionalKind = (kind: string): 'joint' | 'personal' | null =>
+    kind === 'shared_expenses' ? 'joint' : kind === 'personal' ? 'personal' : null;
 
   const total = totalIncome(incomes.map((i) => ({ userId: i.userId, amount: i.amount })));
   // Gastado = solo transactions personal/joint (Fase 3), ya clasificadas via Revisar o via match
@@ -179,10 +192,14 @@ async function buildLiveSummary(month: Month) {
         sharedSpentByUser.set(income.userId, (sharedSpentByUser.get(income.userId) ?? new Decimal(0)).plus(spent));
       }
 
+      const contributionProvisionalKind = provisionalKind(bucket.kind);
       return {
         userId: income.userId,
         amount: amount.toString(),
         ...(spent ? { spent: spent.toString() } : {}),
+        ...(contributionProvisionalKind
+          ? { provisional: provisionalSpent(provisionalEntries, contributionProvisionalKind, income.userId).toString() }
+          : {}),
       };
     });
 
@@ -192,6 +209,8 @@ async function buildLiveSummary(month: Month) {
         : bucket.kind === 'personal'
           ? incomes.reduce((sum, income) => sum.plus(personalSpent(spendingEntries, income.userId)), budget.mul(0))
           : budget.mul(0); // 0 con la misma precision que budget (savings/other no trackean gasto)
+
+    const bucketProvisionalKind = provisionalKind(bucket.kind);
 
     if (bucket.kind === 'shared_expenses') {
       sharedBudgetTotal = sharedBudgetTotal.plus(budget);
@@ -207,6 +226,7 @@ async function buildLiveSummary(month: Month) {
       budget: budget.toString(),
       spent: spent.toString(),
       available: budget.minus(spent).toString(),
+      ...(bucketProvisionalKind ? { provisional: provisionalSpent(provisionalEntries, bucketProvisionalKind).toString() } : {}),
       contributions,
     };
   });

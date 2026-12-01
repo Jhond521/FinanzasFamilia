@@ -205,7 +205,9 @@ function MatchCandidatesSection({ monthId, ownerUserId }: { monthId: string; own
         {withCandidates.map(({ tx, candidates }) => (
           <div key={tx.id} className="border-t border-line pt-3">
             <div className="mb-2 flex items-center justify-between text-sm">
-              <span className="font-semibold text-ink">{tx.bankDescription}</span>
+              <span className="font-semibold text-ink">
+                {tx.bankDescription} <span className="font-normal text-ink-muted">· {tx.date}</span>
+              </span>
               <span className="font-bold text-ink">{formatCOP(tx.amount)}</span>
             </div>
             <div className="flex flex-wrap gap-2">
