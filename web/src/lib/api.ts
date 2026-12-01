@@ -92,7 +92,9 @@ export type MonthBucketSummary = {
   budget: string;
   spent: string;
   available: string;
-  contributions: { userId: string; amount: string; spent?: string }[];
+  /** ##113: suma de todos los registros rapidos del mes de esta bolsa (solo Gastos del Mes/Personal). */
+  provisional?: string;
+  contributions: { userId: string; amount: string; spent?: string; provisional?: string }[];
 };
 
 export type MonthDetail = {

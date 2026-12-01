@@ -62,3 +62,16 @@ export function jointSpentByUser(entries: SpendingEntry[], userId: string): Deci
     .filter((entry) => entry.kind === 'joint' && entry.userId === userId)
     .reduce((sum, entry) => sum.plus(countableAmount(entry)), new Decimal(0));
 }
+
+/**
+ * Gasto "Provisional" de una bolsa (ticket ##113): suma de TODOS los registros rapidos del mes de
+ * ese kind (opcionalmente de una persona), sin importar su estado -- a diferencia de
+ * countableAmount, aqui 'matched' SI cuenta, porque la barra provisional muestra lo anotado a mano
+ * aunque ya se haya cruzado con el extracto. Solo informativo: no entra en gastado/disponible ni en
+ * ningun calculo de cierre. 'movement' no matchea ningun kind pedido, asi que queda fuera solo.
+ */
+export function provisionalSpent(entries: SpendingEntry[], kind: 'joint' | 'personal', userId?: string): Decimal {
+  return entries
+    .filter((entry) => entry.kind === kind && (userId === undefined || entry.userId === userId))
+    .reduce((sum, entry) => sum.plus(new Decimal(entry.amount).negated()), new Decimal(0));
+}

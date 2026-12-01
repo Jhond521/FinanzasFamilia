@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jointSpent, jointSpentByUser, personalSpent, type SpendingEntry } from './spending';
+import { jointSpent, jointSpentByUser, personalSpent, provisionalSpent, type SpendingEntry } from './spending';
 
 const joint = (amount: string, status: SpendingEntry['status'] = 'pending', userId = 'john'): SpendingEntry => ({
   userId,
@@ -99,5 +99,34 @@ describe('jointSpentByUser', () => {
 
   it('persona sin registros da cero', () => {
     expect(jointSpentByUser([joint('-100', 'pending', 'john')], 'lina').toString()).toBe('0');
+  });
+});
+
+describe('provisionalSpent (##113)', () => {
+  const movement = (amount: string): SpendingEntry => ({ userId: 'john', amount, kind: 'movement', status: 'pending' });
+
+  it('suma todos los registros del kind, sin importar el estado (matched tambien cuenta)', () => {
+    const entries = [joint('-300000', 'pending'), joint('-200000', 'matched', 'lina'), joint('-50000', 'no_match_expected')];
+    expect(provisionalSpent(entries, 'joint').toString()).toBe('550000');
+  });
+
+  it('filtra por persona', () => {
+    const entries = [joint('-300000', 'matched', 'john'), joint('-200000', 'pending', 'lina')];
+    expect(provisionalSpent(entries, 'joint', 'john').toString()).toBe('300000');
+    expect(provisionalSpent(entries, 'joint', 'lina').toString()).toBe('200000');
+  });
+
+  it('separa personal de conjunto y excluye movement', () => {
+    const entries = [joint('-100'), personal('john', '-40'), movement('-999')];
+    expect(provisionalSpent(entries, 'personal', 'john').toString()).toBe('40');
+    expect(provisionalSpent(entries, 'joint').toString()).toBe('100');
+  });
+
+  it('un monto positivo (ingreso puntual, ##67) resta', () => {
+    expect(provisionalSpent([personal('lina', '-50000'), personal('lina', '20000')], 'personal', 'lina').toString()).toBe('30000');
+  });
+
+  it('sin registros da 0', () => {
+    expect(provisionalSpent([], 'joint').toString()).toBe('0');
   });
 });

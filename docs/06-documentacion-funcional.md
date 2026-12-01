@@ -121,6 +121,11 @@ de semáforo, gastado y disponible, con el mismo desglose **por persona** debajo
 persona agregado en ##70). El semáforo pasa a amarillo a partir del 80% gastado y a rojo al pasarse
 del presupuesto.
 
+Debajo de la barra de gasto real, las bolsas Gastos del Mes y Dinero Personal muestran una barra
+**Provisional** (##113, color fijo magenta, no semáforo) con la suma de **todos** los registros rápidos
+del mes de ese tipo, cruzados o no, también por persona (según de quién es el gasto). Es solo
+informativa: no cambia Gastado/Disponible ni el cierre, y no se mueve al importar el extracto.
+
 ### 4.7 Cierre del mes · ahorro real
 
 Sección de fondo oscuro con el resultado: si "Gastos del Mes" se pasó del presupuesto en total, un

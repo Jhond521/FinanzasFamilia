@@ -59,6 +59,27 @@ function BucketProgressBar({ status, percentUsed }: { status: BucketStatus; perc
   );
 }
 
+/** Barra "Provisional" (##113): lo anotado a mano en /r, color fijo (no semaforo) para no
+ * confundirse con la barra de gasto real, que queda intacta. */
+function ProvisionalBar({
+  budget,
+  provisional,
+  compact = false,
+}: {
+  budget: string;
+  provisional: string;
+  compact?: boolean;
+}) {
+  return (
+    <div className={compact ? 'mt-1' : 'mt-2'}>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-cream-surface">
+        <div className="h-full rounded-full bg-brand/70" style={{ width: `${bucketPercentUsed(budget, provisional)}%` }} />
+      </div>
+      {!compact && <p className="mt-1 text-xs text-ink-muted">Provisional {formatCOP(provisional)}</p>}
+    </div>
+  );
+}
+
 // ---- Resumen del mes (ticket #44): ingresos vs. gastado total, consolidado arriba del dashboard ----
 
 function MonthOverviewCard({ summary }: { summary: MonthSummaryDetail }) {
@@ -425,6 +446,9 @@ function MonthPanel({ monthId, users }: { monthId: string; users: { id: string; 
                         Disponible {formatCOP(bucket.available)}
                       </span>
                     </div>
+                    {bucket.provisional !== undefined && (
+                      <ProvisionalBar budget={bucket.budget} provisional={bucket.provisional} />
+                    )}
                   </>
                 )}
                 <div className="mt-2 flex flex-col divide-y divide-line/60 text-sm text-ink-muted">
@@ -437,28 +461,33 @@ function MonthPanel({ monthId, users }: { monthId: string; users: { id: string; 
                     const contributionAvailable =
                       c.spent !== undefined ? String(Number(c.amount) - Number(c.spent)) : undefined;
                     return (
-                      <div
-                        key={c.userId}
-                        className="flex flex-col gap-0.5 py-1.5 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2"
-                      >
-                        <span className="font-medium text-ink">{users.find((u) => u.id === c.userId)?.name ?? c.userId}</span>
-                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:justify-end">
-                          <span>{formatCOP(c.amount)}</span>
-                          {c.spent !== undefined && (
-                            <span
-                              className={`text-xs font-semibold ${contributionStatus ? STATUS_TEXT_CLASS[contributionStatus] : 'text-ink-faint'}`}
-                            >
-                              gastado {formatCOP(c.spent)}
-                            </span>
-                          )}
-                          {contributionAvailable !== undefined && (
-                            <span
-                              className={`text-xs font-semibold ${contributionStatus ? STATUS_TEXT_CLASS[contributionStatus] : 'text-ink-faint'}`}
-                            >
-                              disponible {formatCOP(contributionAvailable)}
-                            </span>
-                          )}
-                        </span>
+                      <div key={c.userId} className="py-1.5 first:pt-0 last:pb-0">
+                        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+                          <span className="font-medium text-ink">{users.find((u) => u.id === c.userId)?.name ?? c.userId}</span>
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:justify-end">
+                            <span>{formatCOP(c.amount)}</span>
+                            {c.spent !== undefined && (
+                              <span
+                                className={`text-xs font-semibold ${contributionStatus ? STATUS_TEXT_CLASS[contributionStatus] : 'text-ink-faint'}`}
+                              >
+                                gastado {formatCOP(c.spent)}
+                              </span>
+                            )}
+                            {contributionAvailable !== undefined && (
+                              <span
+                                className={`text-xs font-semibold ${contributionStatus ? STATUS_TEXT_CLASS[contributionStatus] : 'text-ink-faint'}`}
+                              >
+                                disponible {formatCOP(contributionAvailable)}
+                              </span>
+                            )}
+                            {c.provisional !== undefined && (
+                              <span className="text-xs text-ink-muted">provisional {formatCOP(c.provisional)}</span>
+                            )}
+                          </span>
+                        </div>
+                        {c.provisional !== undefined && (
+                          <ProvisionalBar budget={c.amount} provisional={c.provisional} compact />
+                        )}
                       </div>
                     );
                   })}

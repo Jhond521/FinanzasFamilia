@@ -23,7 +23,10 @@ GET  /api/months/:id                      → detalle: ingresos, buckets snapsho
 GET  /api/months/:id/summary              → consolidado en vivo (presupuesto/gastado/disponible por
                                             bolsa con semáforo de 3 estados, aporte por persona ya
                                             reconciliado entre bolsas proportional/half, ahorro real
-                                            y sharedExpensesDelta por persona, dejar en cuenta)
+                                            y sharedExpensesDelta por persona, dejar en cuenta).
+                                            Bolsas shared_expenses/personal traen además
+                                            `provisional` (total y por contribución): suma de todos
+                                            los quick_entries del mes de ese kind, solo informativo (##113)
 PUT  /api/months/:id/incomes              [ { userId, label, amount } ] (reemplaza el set)
 GET  /api/months/:id/export               → descarga .xlsx del mes (resumen + transacciones)
 POST /api/months/:id/sheet-export         { ownerUserIds: string[] } → botón "Actualizar Sheet":
