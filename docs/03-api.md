@@ -175,6 +175,8 @@ PUT  /api/card-months/:id                 { amountPaid }
 POST /api/card-months/:id/items           { description, date?, amount, type, isAdjustment? }
                                           → respuesta incluye running total: Σ items, dif restante
 POST /api/card-months/:id/import          multipart: extracto Nu (csv/xlsx, o PDF vía OCR — ##61) → precarga items
+                                          PDF protegido: se abre con NU_PDF_PASSWORDS (##118); si ninguna
+                                          sirve → 400 invalid_file "El PDF está protegido con contraseña..."
 PUT  /api/card-items/:id
 DELETE /api/card-items/:id
 ```

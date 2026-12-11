@@ -66,6 +66,8 @@ Ver `.env.example` para la lista completa con comentarios. Las más relevantes:
   Google Cloud Console (una app, con un redirect URI autorizado por ambiente).
 - `GOOGLE_SHEETS_*` — integración opcional del botón "Actualizar Sheet" (service account propio,
   separado de las credenciales de login). No hace falta para el resto de la app.
+- `NU_PDF_PASSWORDS` — contraseñas de los extractos Nu en PDF, separadas por comas (##118). Opcional:
+  sin ella solo fallan los PDF protegidos. Nunca commitearlas (el repo es público).
 - `APP_URL` — a dónde redirige tras el login.
 
 ## Comandos

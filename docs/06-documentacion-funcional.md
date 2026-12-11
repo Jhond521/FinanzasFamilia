@@ -249,7 +249,9 @@ conciliación de la tarjeta de crédito de cada quien.
     lento) para precargar filas, editables antes de guardarlas en bloque; el tipo se asigna por fila
     antes de confirmar. En el PDF cada compra entra con su **Valor** completo (también en cuotas), y
     lo que la fila cobra de interés/mora sale como una línea aparte "<descripción> intereses" (##98),
-    para que con pago total la suma cuadre con lo pagado.
+    para que con pago total la suma cuadre con lo pagado. Los PDF de Nu **protegidos con
+    contraseña** se abren solos con las contraseñas configuradas en el servidor (##118); si
+    ninguna sirve, se avisa que el PDF está protegido.
 - **Barra de progreso**: Σ de los items registrados contra el monto pagado, con semáforo (cuadra /
   falta / se pasó) y aviso si quedó de más para que se ajuste.
 - **Resumen del mes**: split Personal vs. Conjunto de lo registrado, en monto y %.
